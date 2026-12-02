@@ -8,7 +8,7 @@ Create a room, share its name, and chat. There are no accounts, no database and 
 install for the people chatting: rooms, messages and the list of who's in them live only in the
 server's memory, so **everything is gone on restart.**
 
-Pusa Chat is built for Java 21 and runs from a single (fat/uber) JAR: an embedded Jetty 11 server
+Pusa Chat is built for Java 21 and runs from a single (fat/uber) JAR: an embedded Jetty 12 server
 running [Curacao](https://github.com/markkolich/curacao), with pages rendered by FreeMarker and a
 small jQuery front end that long polls the server for new events.
 

@@ -28,10 +28,10 @@ package pusachat;
 
 import com.kolich.buildversion.BuildVersion;
 import com.typesafe.config.ConfigFactory;
-import curacao.jetty11.CuracaoJettyServer;
+import curacao.jetty12.CuracaoJettyServer;
+import org.eclipse.jetty.ee11.servlet.ResourceServlet;
+import org.eclipse.jetty.ee11.servlet.ServletHolder;
 import org.eclipse.jetty.server.Server;
-import org.eclipse.jetty.servlet.DefaultServlet;
-import org.eclipse.jetty.servlet.ServletHolder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import picocli.CommandLine;
@@ -55,9 +55,21 @@ public final class Application {
     private static final String FAVICON_PATH_SPEC = "/favicon.ico";
     private static final String ROBOTS_PATH_SPEC = "/robots.txt";
 
+    /**
+     * Named, since Jetty's own error pages for static files show the servlet's name, which is
+     * otherwise its class name.
+     */
+    private static final String STATIC_SERVLET_NAME = "static";
+
     private static final String STATIC_SERVLET_DIR_ALLOWED = "dirAllowed";
     private static final String STATIC_SERVLET_CACHE_CONTROL = "cacheControl";
+    private static final String STATIC_SERVLET_PATH_INFO_ONLY = "pathInfoOnly";
     private static final String STATIC_CACHE_CONTROL = "public,max-age=3600";
+
+    /**
+     * After the Curacao dispatcher, which is 1.
+     */
+    private static final int STATIC_SERVLET_INIT_ORDER = 2;
 
     /**
      * Longer than the chat long poll (pusa-chat.long-poll-timeout), so the connection isn't
@@ -119,13 +131,24 @@ public final class Application {
                 .build();
     }
 
+    /**
+     * Jetty 12's ResourceServlet, as in Espresso and Kona: its DefaultServlet is meant only for
+     * the default mapping ("/"), which here is Curacao's.
+     */
     private static ServletHolder createStaticServletHolder() {
-        final ServletHolder staticFiles = new ServletHolder("default", DefaultServlet.class);
+        final ServletHolder staticFiles = new ServletHolder(STATIC_SERVLET_NAME, ResourceServlet.class);
         staticFiles.setAsyncSupported(true);
+        // At startup, not on the first request for a file: a broken base resource fails the boot
+        // instead of a page later.
+        staticFiles.setInitOrder(STATIC_SERVLET_INIT_ORDER);
 
-        // Jetty's DefaultServlet lists directories unless told not to.
+        // Jetty's static file servlet lists directories unless told not to.
         staticFiles.setInitParameter(STATIC_SERVLET_DIR_ALLOWED, Boolean.FALSE.toString());
         staticFiles.setInitParameter(STATIC_SERVLET_CACHE_CONTROL, STATIC_CACHE_CONTROL);
+        // Resolve the whole path within the context ("/static/img/delete.gif", "/favicon.ico"),
+        // not only the part after the mapping, which would look for every file one directory too
+        // high, and find nothing at all for the two exact mappings.
+        staticFiles.setInitParameter(STATIC_SERVLET_PATH_INFO_ONLY, Boolean.FALSE.toString());
 
         return staticFiles;
     }
