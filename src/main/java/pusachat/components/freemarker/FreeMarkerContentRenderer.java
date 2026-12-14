@@ -27,11 +27,11 @@
 package pusachat.components.freemarker;
 
 import com.google.common.collect.ImmutableMap;
+import com.kolich.buildversion.BuildVersion;
 import curacao.annotations.Component;
 import curacao.annotations.Injectable;
 import curacao.core.servlet.ServletContext;
 import curacao.freemarker.components.AbstractFreeMarkerContentRenderer;
-import com.kolich.buildversion.BuildVersion;
 import pusachat.components.config.PusaChatConfig;
 
 import javax.annotation.Nonnull;

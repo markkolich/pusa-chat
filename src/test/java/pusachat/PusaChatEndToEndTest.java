@@ -28,6 +28,9 @@ package pusachat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
+import com.google.common.net.HttpHeaders;
 import com.typesafe.config.ConfigFactory;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
@@ -93,6 +96,7 @@ public final class PusaChatEndToEndTest {
         if (server_ != null) {
             server_.stop();
         }
+
         System.clearProperty("config.resource");
         ConfigFactory.invalidateCaches();
     }
@@ -100,11 +104,11 @@ public final class PusaChatEndToEndTest {
     // Pages and static assets
 
     @Test
-    public void homepageRendersWithEscapedRoomKey() throws Exception {
+    public void homepageRendersWithEscapedRoomKeyTest() throws Exception {
         final HttpResponse<String> response = get("/?key=" + URLEncoder.encode("<b>x</b>", StandardCharsets.UTF_8));
 
         assertEquals(200, response.statusCode());
-        assertTrue(response.headers().firstValue("Content-Type").orElse("").startsWith("text/html"));
+        assertTrue(response.headers().firstValue(HttpHeaders.CONTENT_TYPE).orElse("").startsWith("text/html"));
         assertTrue(response.body().contains("data-context-path=\"/pusa-chat\""), response.body());
         assertTrue(response.body().contains("value=\"&lt;b&gt;x&lt;/b&gt;\""), response.body());
         assertTrue(response.body().contains("/pusa-chat/static/release/app.min.css?v="), response.body());
@@ -112,12 +116,13 @@ public final class PusaChatEndToEndTest {
     }
 
     @Test
-    public void staticAssetsAreServed() throws Exception {
-        final List<String> paths = List.of("/static/release/app.min.js", "/static/release/app.min.css",
+    public void staticAssetsAreServedTest() throws Exception {
+        final List<String> paths = ImmutableList.of("/static/release/app.min.js", "/static/release/app.min.css",
                 "/static/img/delete.gif", "/favicon.ico", "/robots.txt");
         for (final String path : paths) {
             assertEquals(200, get(path).statusCode(), path);
         }
+
         // The gulp build concatenates every script into one minified file, banner first.
         final String script = get("/static/release/app.min.js").body();
         assertTrue(script.startsWith("/*\n * (c) Copyright"), script.substring(0, 100));
@@ -126,7 +131,7 @@ public final class PusaChatEndToEndTest {
     }
 
     @Test
-    public void unknownPathsAreNotFound() throws Exception {
+    public void unknownPathsAreNotFoundTest() throws Exception {
         final HttpResponse<String> page = get("/nope");
         assertEquals(404, page.statusCode());
         assertTrue(page.body().contains("404 Not Found"), page.body());
@@ -135,7 +140,7 @@ public final class PusaChatEndToEndTest {
     }
 
     @Test
-    public void roomPageRendersForRoomToken() throws Exception {
+    public void roomPageRendersForRoomTokenTest() throws Exception {
         final JsonNode room = createRoom("Page-Room");
 
         final HttpResponse<String> page = get("/api/room/" + room.get("token").asText());
@@ -146,7 +151,7 @@ public final class PusaChatEndToEndTest {
     }
 
     @Test
-    public void roomPageWithForgedTokenIsBadRequest() throws Exception {
+    public void roomPageWithForgedTokenIsBadRequestTest() throws Exception {
         final String token = createRoom("forged-room").get("token").asText();
         final String forged = token.substring(0, token.length() - 1) + (token.endsWith("0") ? "1" : "0");
 
@@ -159,14 +164,14 @@ public final class PusaChatEndToEndTest {
     // Rooms
 
     @Test
-    public void createJoinAndRandomRooms() throws Exception {
+    public void createJoinAndRandomRoomsTest() throws Exception {
         final JsonNode created = createRoom("My-Room");
         assertEquals("my-room", created.get("name").asText());
         assertTrue(TIMESTAMP.matcher(created.get("createdOn").asText()).matches(), created.toString());
 
         // Creating it again, or joining it, returns the same room.
         assertEquals(created.get("token"), createRoom("my-room").get("token"));
-        final HttpResponse<String> joined = post("/api/room/join.json", Map.of("name", "MY-ROOM"));
+        final HttpResponse<String> joined = post("/api/room/join.json", ImmutableMap.of("name", "MY-ROOM"));
         assertEquals(200, joined.statusCode());
         assertEquals(created.get("token"), MAPPER.readTree(joined.body()).get("token"));
 
@@ -176,25 +181,25 @@ public final class PusaChatEndToEndTest {
     }
 
     @Test
-    public void joiningMissingRoomIsNotFound() throws Exception {
-        final HttpResponse<String> response = post("/api/room/join.json", Map.of("name", "no-such-room"));
+    public void joiningMissingRoomIsNotFoundTest() throws Exception {
+        final HttpResponse<String> response = post("/api/room/join.json", ImmutableMap.of("name", "no-such-room"));
 
         assertEquals(404, response.statusCode());
-        assertTrue(response.headers().firstValue("Content-Type").orElse("").startsWith("application/json"));
+        assertTrue(response.headers().firstValue(HttpHeaders.CONTENT_TYPE).orElse("").startsWith("application/json"));
         assertTrue(MAPPER.readTree(response.body()).has("message"), response.body());
     }
 
     @Test
-    public void invalidOrMissingRoomNamesAreBadRequests() throws Exception {
-        assertEquals(400, post("/api/room/create.json", Map.of("name", "spaces are bad")).statusCode());
-        assertEquals(400, post("/api/room/create.json", Map.of("name", "x".repeat(37))).statusCode());
-        assertEquals(400, post("/api/room/create.json", Map.of()).statusCode());
+    public void invalidOrMissingRoomNamesAreBadRequestsTest() throws Exception {
+        assertEquals(400, post("/api/room/create.json", ImmutableMap.of("name", "spaces are bad")).statusCode());
+        assertEquals(400, post("/api/room/create.json", ImmutableMap.of("name", "x".repeat(37))).statusCode());
+        assertEquals(400, post("/api/room/create.json", ImmutableMap.of()).statusCode());
     }
 
     // Chat
 
     @Test
-    public void clientsChatThroughTheRoom() throws Exception {
+    public void clientsChatThroughTheRoomTest() throws Exception {
         final String roomToken = createRoom("chat-room").get("token").asText();
 
         final JsonNode alice = register(roomToken);
@@ -212,7 +217,7 @@ public final class PusaChatEndToEndTest {
 
         // Bob sends a message: escaped, with its link turned into an anchor.
         final HttpResponse<String> sent = post("/api/chat/message/" + bobToken + ".json",
-                Map.of("message", "<b>hi</b> see http://example.com/?a=1&b=2 now"));
+                ImmutableMap.of("message", "<b>hi</b> see http://example.com/?a=1&b=2 now"));
         assertEquals(200, sent.statusCode(), sent.body());
         final JsonNode message = MAPPER.readTree(sent.body());
         assertEquals("MESSAGE", message.get("type").asText());
@@ -226,26 +231,27 @@ public final class PusaChatEndToEndTest {
 
         // Bob deletes it.
         final HttpResponse<String> deleted = delete("/api/chat/message/" + bobToken + ".json",
-                Map.of("messageId", messageId));
+                ImmutableMap.of("messageId", messageId));
         assertEquals(200, deleted.statusCode(), deleted.body());
         awaitEvent(aliceToken, e -> "DELETE".equals(e.get("type").asText())
                 && messageId.equals(e.get("delete").asText()));
         awaitLog(aliceToken, JsonNode::isEmpty);
 
         // Typing and inactivity.
-        final HttpResponse<String> typing = post("/api/chat/typing/" + bobToken + ".json", Map.of("typing", "true"));
+        final HttpResponse<String> typing = post("/api/chat/typing/" + bobToken + ".json",
+                ImmutableMap.of("typing", "true"));
         assertEquals(200, typing.statusCode(), typing.body());
         awaitEvent(aliceToken, e -> "TYPING".equals(e.get("type").asText())
                 && e.get("typing").size() == 1 && bobId.equals(e.get("typing").get(0).asText()));
         final HttpResponse<String> inactive = post("/api/chat/inactivity/" + bobToken + ".json",
-                Map.of("active", "false"));
+                ImmutableMap.of("active", "false"));
         assertEquals(200, inactive.statusCode(), inactive.body());
         awaitEvent(aliceToken, e -> "CLIENT_STATUS".equals(e.get("type").asText())
                 && e.get("inactive").asInt() == 1);
     }
 
     @Test
-    public void idlePollReturnsNoOp() throws Exception {
+    public void idlePollReturnsNoOpTest() throws Exception {
         final String roomToken = createRoom("quiet-room").get("token").asText();
         final String token = register(roomToken).get("token").asText();
 
@@ -254,7 +260,7 @@ public final class PusaChatEndToEndTest {
     }
 
     @Test
-    public void idleClientsAreRemovedFromTheRoom() throws Exception {
+    public void idleClientsAreRemovedFromTheRoomTest() throws Exception {
         final String roomToken = createRoom("idle-room").get("token").asText();
         final String aliceToken = register(roomToken).get("token").asText();
         final JsonNode bob = register(roomToken);
@@ -271,7 +277,7 @@ public final class PusaChatEndToEndTest {
     }
 
     @Test
-    public void badTokensAndParametersAreRejected() throws Exception {
+    public void badTokensAndParametersAreRejectedTest() throws Exception {
         final String roomToken = createRoom("strict-room").get("token").asText();
         final String clientToken = register(roomToken).get("token").asText();
 
@@ -279,16 +285,17 @@ public final class PusaChatEndToEndTest {
         assertEquals(400, get("/api/chat/log/not-a-token.json").statusCode());
         assertEquals(400, get("/api/chat/log/" + clientToken.replace('_', '-') + ".json").statusCode());
         assertEquals(400, get("/api/chat/log/" + roomToken + ".json").statusCode());
-        assertEquals(400, post("/api/chat/register/" + clientToken + ".json", Map.of()).statusCode());
+        assertEquals(400, post("/api/chat/register/" + clientToken + ".json", ImmutableMap.of()).statusCode());
 
-        assertEquals(400, post("/api/chat/message/" + clientToken + ".json", Map.of()).statusCode());
-        assertEquals(400, post("/api/chat/typing/" + clientToken + ".json", Map.of("typing", "maybe")).statusCode());
+        assertEquals(400, post("/api/chat/message/" + clientToken + ".json", ImmutableMap.of()).statusCode());
+        assertEquals(400, post("/api/chat/typing/" + clientToken + ".json",
+                ImmutableMap.of("typing", "maybe")).statusCode());
         assertEquals(400, delete("/api/chat/message/" + clientToken + ".json",
-                Map.of("messageId", "not-a-uuid")).statusCode());
+                ImmutableMap.of("messageId", "not-a-uuid")).statusCode());
     }
 
     @Test
-    public void errorsDoNotIncludeStackTracesOutsideDevMode() throws Exception {
+    public void errorsDoNotIncludeStackTracesOutsideDevModeTest() throws Exception {
         final HttpResponse<String> response = get("/api/chat/log/not-a-token.json");
 
         assertEquals(400, response.statusCode());
@@ -299,15 +306,17 @@ public final class PusaChatEndToEndTest {
 
     private JsonNode createRoom(
             final String name) throws Exception {
-        final HttpResponse<String> response = post("/api/room/create.json", Map.of("name", name));
+        final HttpResponse<String> response = post("/api/room/create.json", ImmutableMap.of("name", name));
         assertEquals(200, response.statusCode(), response.body());
+
         return MAPPER.readTree(response.body());
     }
 
     private JsonNode register(
             final String roomToken) throws Exception {
-        final HttpResponse<String> response = post("/api/chat/register/" + roomToken + ".json", Map.of());
+        final HttpResponse<String> response = post("/api/chat/register/" + roomToken + ".json", ImmutableMap.of());
         assertEquals(200, response.statusCode(), response.body());
+
         return MAPPER.readTree(response.body());
     }
 
@@ -326,6 +335,7 @@ public final class PusaChatEndToEndTest {
                 return event;
             }
         }
+
         return fail("No matching event within " + EVENT_WAIT_MS + "ms.");
     }
 
@@ -344,8 +354,10 @@ public final class PusaChatEndToEndTest {
             if (matches.test(log)) {
                 return;
             }
+
             Thread.sleep(50L);
         }
+
         fail("Chat log never matched: " + log);
     }
 
@@ -378,7 +390,7 @@ public final class PusaChatEndToEndTest {
                 .map(e -> encode(e.getKey()) + "=" + encode(e.getValue()))
                 .collect(Collectors.joining("&"));
         return HTTP.send(HttpRequest.newBuilder(URI.create(baseUri_ + path))
-                .header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                .header(HttpHeaders.CONTENT_TYPE, "application/x-www-form-urlencoded; charset=UTF-8")
                 .method(method, HttpRequest.BodyPublishers.ofString(body))
                 .build(), HttpResponse.BodyHandlers.ofString());
     }

@@ -26,6 +26,7 @@
 
 package pusachat.components.chat;
 
+import com.google.common.collect.ImmutableList;
 import curacao.annotations.Component;
 import curacao.annotations.Injectable;
 import org.apache.commons.text.StringEscapeUtils;
@@ -94,6 +95,7 @@ public final class ChatSessions {
                 .setClientId(clientId)
                 .build());
         room.postEvent(room.getClientStatus());
+
         return session;
     }
 
@@ -132,6 +134,7 @@ public final class ChatSessions {
                 .setHtml(MessageToHtml.makeHyperlinks(StringEscapeUtils.escapeHtml4(text)))
                 .build();
         rooms_.getRoom(session.getRoomId()).postEvent(message);
+
         return message;
     }
 
@@ -142,6 +145,7 @@ public final class ChatSessions {
                 .setMessageId(messageId)
                 .build();
         rooms_.getRoom(session.getRoomId()).postEvent(delete);
+
         return delete;
     }
 
@@ -151,6 +155,7 @@ public final class ChatSessions {
         final ChatRoom room = rooms_.getRoom(session.getRoomId());
         final Typing typing = room.updateTyping(session.getClientId(), isTyping);
         room.postEvent(typing);
+
         return typing;
     }
 
@@ -160,6 +165,7 @@ public final class ChatSessions {
         final ChatRoom room = rooms_.getRoom(session.getRoomId());
         final ClientStatus status = room.updateInactivity(session.getClientId(), isActive);
         room.postEvent(status);
+
         return status;
     }
 
@@ -168,6 +174,7 @@ public final class ChatSessions {
             final UUID clientId) {
         checkNotNull(roomId, "Room ID cannot be null.");
         checkNotNull(clientId, "Client ID cannot be null.");
+
         return signer_.sign(roomId + TOKEN_DELIMITER + clientId);
     }
 
@@ -178,7 +185,7 @@ public final class ChatSessions {
             final String clientToken) {
         final String[] ids = signer_.verify(clientToken).split(TOKEN_DELIMITER, 2);
         try {
-            return List.of(UUID.fromString(ids[0]), UUID.fromString(ids[1]));
+            return ImmutableList.of(UUID.fromString(ids[0]), UUID.fromString(ids[1]));
         } catch (final IllegalArgumentException | ArrayIndexOutOfBoundsException e) {
             throw new BadChatTokenException("Token is not a client token: " + clientToken);
         }

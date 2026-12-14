@@ -26,6 +26,7 @@
 
 package pusachat.entities;
 
+import com.google.common.collect.Lists;
 import com.google.common.util.concurrent.MoreExecutors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,6 @@ import pusachat.entities.events.Delete;
 import pusachat.entities.events.Message;
 import pusachat.entities.events.PusaChatEvent;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -52,10 +52,15 @@ public final class ChatRoomTest {
      * Several threads, like the real pool under load, so events could be delivered out of order
      * if the room didn't run its own events one at a time.
      */
-    private final ExecutorService pool_ = Executors.newFixedThreadPool(8);
+    private final ExecutorService pool_;
 
-    private final ChatRoom room_ = new ChatRoom("room", UUID.randomUUID(), "token", MESSAGES,
-            MoreExecutors.newSequentialExecutor(pool_));
+    private final ChatRoom room_;
+
+    public ChatRoomTest() {
+        pool_ = Executors.newFixedThreadPool(8);
+        room_ = new ChatRoom("room", UUID.randomUUID(), "token", MESSAGES,
+                MoreExecutors.newSequentialExecutor(pool_));
+    }
 
     @AfterEach
     public void shutdownPool() {
@@ -63,13 +68,13 @@ public final class ChatRoomTest {
     }
 
     @Test
-    public void everyClientGetsEventsInTheOrderTheyWerePosted() throws Exception {
+    public void everyClientGetsEventsInTheOrderTheyWerePostedTest() throws Exception {
         final PusaChatSession alice = room_.registerClient(UUID.randomUUID(), "alice");
         final PusaChatSession bob = room_.registerClient(UUID.randomUUID(), "bob");
 
         // Messages, with every other one deleted right after it's posted.
-        final List<UUID> posted = new ArrayList<>();
-        final List<Message> kept = new ArrayList<>();
+        final List<UUID> posted = Lists.newArrayList();
+        final List<Message> kept = Lists.newArrayList();
         for (int i = 0; i < MESSAGES; i++) {
             final Message message = new Message.Builder()
                     .setFrom(alice.getClientId().toString())
@@ -100,12 +105,13 @@ public final class ChatRoomTest {
     private static List<UUID> receive(
             final PusaChatSession session,
             final int count) throws InterruptedException {
-        final List<UUID> received = new ArrayList<>(count);
+        final List<UUID> received = Lists.newArrayListWithCapacity(count);
         for (int i = 0; i < count; i++) {
             final PusaChatEvent event = session.getEventQueue().poll(5L, TimeUnit.SECONDS);
             assertNotNull(event, "Timed out waiting for event " + i);
             received.add(event.getId());
         }
+
         return received;
     }
 

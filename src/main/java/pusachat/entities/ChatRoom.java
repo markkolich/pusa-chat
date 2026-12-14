@@ -27,6 +27,9 @@
 package pusachat.entities;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import pusachat.entities.events.ClientStatus;
@@ -38,14 +41,11 @@ import pusachat.exceptions.ClientNotRegisteredWithChatRoomException;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.regex.Pattern;
 
@@ -98,9 +98,9 @@ public final class ChatRoom implements PusaChatEntity {
         token_ = token;
         createdOn_ = Instant.now().truncatedTo(ChronoUnit.MILLIS);
         name_ = name;
-        sessions_ = new ConcurrentHashMap<>();
-        typing_ = new HashSet<>();
-        inactive_ = new HashSet<>();
+        sessions_ = Maps.newConcurrentMap();
+        typing_ = Sets.newHashSet();
+        inactive_ = Sets.newHashSet();
         log_ = new ChatLog(maxMessages);
         eventExecutor_ = eventExecutor;
     }
@@ -135,6 +135,7 @@ public final class ChatRoom implements PusaChatEntity {
             throw new ClientNotRegisteredWithChatRoomException("Client not registered with room (clientId="
                     + clientId + ", roomId=" + roomId_ + ")");
         }
+
         return session;
     }
 
@@ -149,6 +150,7 @@ public final class ChatRoom implements PusaChatEntity {
             for (final PusaChatSession session : sessions_.values()) {
                 session.getEventQueue().add(event);
             }
+
             // Only messages (and their deletion) are kept in the room's log; any other event is
             // only for whoever is in the room right now.
             if (event instanceof Message message) {
@@ -180,6 +182,7 @@ public final class ChatRoom implements PusaChatEntity {
         } else {
             typing_.remove(clientId);
         }
+
         return getTyping();
     }
 
@@ -191,17 +194,17 @@ public final class ChatRoom implements PusaChatEntity {
         } else {
             inactive_.add(clientId);
         }
+
         return getClientStatus();
     }
 
     /**
-     * Removes every client that hasn't been heard from since {@code expiry}.
-     *
-     * @return the IDs of the clients removed, if any
+     * Removes every client that hasn't been heard from since {@code expiry}, and returns the IDs
+     * of the clients removed, if any.
      */
     public synchronized List<UUID> removeInactiveClients(
             final Instant expiry) {
-        final List<UUID> removed = new ArrayList<>();
+        final ImmutableList.Builder<UUID> removed = ImmutableList.builder();
         final Iterator<PusaChatSession> it = sessions_.values().iterator();
         while (it.hasNext()) {
             final PusaChatSession session = it.next();
@@ -214,7 +217,8 @@ public final class ChatRoom implements PusaChatEntity {
                 removed.add(session.getClientId());
             }
         }
-        return removed;
+
+        return removed.build();
     }
 
     public ChatLog getChatLog() {

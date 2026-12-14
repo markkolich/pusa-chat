@@ -39,6 +39,7 @@ public final class MessageToHtml {
             "\\bhttps?://[-A-Za-z0-9+&@#/%?=~_()|!:,.;]*[-A-Za-z0-9+&@#/%=~_()|]",
             Pattern.CASE_INSENSITIVE);
 
+    // Cannot instantiate
     private MessageToHtml() {
     }
 
@@ -60,9 +61,11 @@ public final class MessageToHtml {
                 url = url.substring(0, url.length() - 1);
                 trailing = ")";
             }
+
             matcher.appendReplacement(html, Matcher.quoteReplacement(
                     "<a href=\"" + url + "\" target=\"_blank\">" + url + "</a>" + trailing));
         }
+
         matcher.appendTail(html);
         return html.toString();
     }

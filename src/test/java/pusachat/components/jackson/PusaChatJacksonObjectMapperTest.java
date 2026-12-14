@@ -29,23 +29,27 @@ package pusachat.components.jackson;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Sets;
 import org.junit.jupiter.api.Test;
 import pusachat.entities.PusaChatEntity;
 import pusachat.entities.events.Message;
 
 import java.time.Instant;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public final class PusaChatJacksonObjectMapperTest {
 
-    private final ObjectMapper mapper_ = new PusaChatJacksonObjectMapper().getObjectMapper();
+    private final ObjectMapper mapper_;
+
+    public PusaChatJacksonObjectMapperTest() {
+        mapper_ = new PusaChatJacksonObjectMapper().getObjectMapper();
+    }
 
     @Test
-    public void instantsAreIsoStringsTheFrontEndCanParse() throws Exception {
+    public void instantsAreIsoStringsTheFrontEndCanParseTest() throws Exception {
         // Three fractional digits, or none when the milliseconds are zero: the only shapes
         // jquery.localtime accepts. And only "when": not the status, nor the other getter.
         assertEquals("{\"when\":\"2026-10-12T02:42:20.443Z\"}",
@@ -57,7 +61,7 @@ public final class PusaChatJacksonObjectMapperTest {
     }
 
     @Test
-    public void eventsSerializeOnlyTheirApiFields() throws Exception {
+    public void eventsSerializeOnlyTheirApiFieldsTest() throws Exception {
         final Message message = new Message.Builder()
                 .setFrom("alice")
                 .setHtml("hi")
@@ -65,7 +69,7 @@ public final class PusaChatJacksonObjectMapperTest {
 
         final JsonNode json = mapper_.readTree(mapper_.writeValueAsString(message));
 
-        assertEquals(Set.of("id", "when", "type", "from", "html"), Sets.newHashSet(json.fieldNames()));
+        assertEquals(ImmutableSet.of("id", "when", "type", "from", "html"), Sets.newHashSet(json.fieldNames()));
         assertEquals(message.getId().toString(), json.get("id").asText());
         assertEquals("MESSAGE", json.get("type").asText());
         assertEquals("alice", json.get("from").asText());
@@ -81,11 +85,12 @@ public final class PusaChatJacksonObjectMapperTest {
         private final Instant when_;
 
         // Has a getter, but isn't annotated: not part of the API.
-        private final String notPartOfTheApi_ = "secret";
+        private final String notPartOfTheApi_;
 
         private When(
                 final Instant when) {
             when_ = when;
+            notPartOfTheApi_ = "secret";
         }
 
         public String getNotPartOfTheApi() {

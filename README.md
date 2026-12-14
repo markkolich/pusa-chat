@@ -8,7 +8,7 @@ Create a room, share its name, and chat. There are no accounts, no database and 
 install for the people chatting: rooms, messages and the list of who's in them live only in the
 server's memory, so **everything is gone on restart.**
 
-Pusa Chat is built for Java 21 and runs from a single (fat/uber) JAR: an embedded Jetty 12 server
+Pusa Chat is built for Java 25 and runs from a single (fat/uber) JAR: an embedded Jetty 12 server
 running [Curacao](https://github.com/markkolich/curacao), with pages rendered by FreeMarker and a
 small jQuery front end that long polls the server for new events.
 
@@ -35,8 +35,8 @@ small jQuery front end that long polls the server for new events.
 
 ## Requirements
 
-* Java 21 or later
-* [Apache Maven](https://maven.apache.org) 3, to build
+* Java 25 or later
+* [Apache Maven](https://maven.apache.org) 3.9 or later, to build
 
 The front end build needs Node.js, but you don't have to install it: Maven downloads its own copy
 into the project (see [JavaScript and CSS](#javascript-and-css)).
@@ -112,7 +112,6 @@ java -Dconfig.file=$HOME/pusachat-dev.conf -jar dist/pusa-chat-1.0-runnable.jar
 
 | Setting | Default | Description |
 |---|---|---|
-| `pusa-chat.context-path` | `"/pusa-chat"` | The path the app is served under. |
 | `pusa-chat.dev-mode` | `false` | When `true`, error pages show the error message, and JSON errors include a `stackTrace`. Leave it off in production. |
 | `pusa-chat.remove-inactive-users-after` | `30s` | How long a client can go without polling for events before it's removed from its room. The cleanup also runs at this interval. |
 | `pusa-chat.max-cached-messages-per-room` | `50` | How many recent messages each room keeps and shows to people who join. |
@@ -125,7 +124,7 @@ Durations accept HOCON's units, e.g. `500ms`, `30s`, `5m`.
 ## Running behind nginx
 
 Pusa Chat speaks plain HTTP and is meant to run behind a reverse proxy such as nginx, which
-handles TLS and security headers. Serve it under the same path as `pusa-chat.context-path` so no
+handles TLS and security headers. The app is served under `/pusa-chat/`; proxy that same path so no
 URL rewriting is needed:
 
 ```nginx
@@ -141,9 +140,6 @@ nginx's default `proxy_read_timeout` of 60 seconds is comfortably longer than th
 poll. If you raise `pusa-chat.long-poll-timeout`, keep it below `proxy_read_timeout`, Jetty's 60
 second idle timeout and `curacao.async-context-timeout`, or waiting requests get cut off and the
 browser shows connection errors.
-
-To serve the app under a different path, change `pusa-chat.context-path` and the nginx `location`
-together.
 
 ## How it works
 

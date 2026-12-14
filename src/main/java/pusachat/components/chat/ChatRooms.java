@@ -26,6 +26,7 @@
 
 package pusachat.components.chat;
 
+import com.google.common.collect.Maps;
 import com.google.common.util.concurrent.MoreExecutors;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import curacao.annotations.Component;
@@ -45,7 +46,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -81,8 +81,8 @@ public final class ChatRooms implements ComponentDestroyable {
             final TokenSigner signer) {
         signer_ = signer;
         maxCachedMessagesPerRoom_ = config.getMaxCachedMessagesPerRoom();
-        rooms_ = new ConcurrentHashMap<>();
-        roomsByName_ = new ConcurrentHashMap<>();
+        rooms_ = Maps.newConcurrentMap();
+        roomsByName_ = Maps.newConcurrentMap();
 
         postEventPool_ = Executors.newCachedThreadPool(new ThreadFactoryBuilder()
                 .setDaemon(true)
@@ -110,6 +110,7 @@ public final class ChatRooms implements ComponentDestroyable {
         if (room == null) {
             throw new RoomNotFoundException("Found no room for ID: " + roomId);
         }
+
         return room;
     }
 
@@ -135,13 +136,16 @@ public final class ChatRooms implements ComponentDestroyable {
         if (!ChatRoom.isValidRoomName(roomName)) {
             throw new InvalidRoomNameException("Invalid room name: " + roomName);
         }
+
         if (!create) {
             final ChatRoom room = roomsByName_.get(roomName);
             if (room == null) {
                 throw new RoomNotFoundException("Room not found: " + roomName);
             }
+
             return room;
         }
+
         return roomsByName_.computeIfAbsent(roomName, name -> {
             final UUID roomId = UUID.randomUUID();
             final ChatRoom room = new ChatRoom(name, roomId, signer_.sign(roomId.toString()),
@@ -165,6 +169,7 @@ public final class ChatRooms implements ComponentDestroyable {
                                 .setClientId(clientId)
                                 .build());
                     }
+
                     room.postEvent(room.getClientStatus());
                     room.postEvent(room.getTyping());
                 }

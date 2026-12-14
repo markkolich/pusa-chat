@@ -56,6 +56,7 @@ public final class ChatLog implements PusaChatEntity {
         if (messages_.size() >= capacity_) {
             messages_.poll();
         }
+
         messages_.add(message);
     }
 

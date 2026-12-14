@@ -63,6 +63,7 @@ public final class TokenSigner {
             final String payload) {
         checkNotNull(payload, "Payload to sign cannot be null.");
         checkArgument(payload.matches("[a-zA-Z0-9\\-_]+"), "Payload must be URL path safe: %s", payload);
+
         return payload + SIGNATURE_DELIMITER + signer(payload).sign();
     }
 

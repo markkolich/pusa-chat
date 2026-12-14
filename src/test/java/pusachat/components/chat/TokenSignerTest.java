@@ -37,10 +37,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public final class TokenSignerTest {
 
-    private final TokenSigner signer_ = new TokenSigner();
+    private final TokenSigner signer_;
+
+    public TokenSignerTest() {
+        signer_ = new TokenSigner();
+    }
 
     @Test
-    public void signedPayloadVerifies() {
+    public void signedPayloadVerifiesTest() {
         final String payload = UUID.randomUUID() + "_" + UUID.randomUUID();
 
         final String token = signer_.sign(payload);
@@ -50,7 +54,7 @@ public final class TokenSignerTest {
     }
 
     @Test
-    public void tamperedTokensDoNotVerify() {
+    public void tamperedTokensDoNotVerifyTest() {
         final String token = signer_.sign(UUID.randomUUID().toString());
         final String otherPayload = UUID.randomUUID().toString();
 
@@ -65,7 +69,7 @@ public final class TokenSignerTest {
     }
 
     @Test
-    public void tokensFromAnotherSignerDoNotVerify() {
+    public void tokensFromAnotherSignerDoNotVerifyTest() {
         final String token = new TokenSigner().sign(UUID.randomUUID().toString());
 
         assertThrows(BadChatTokenException.class, () -> signer_.verify(token));

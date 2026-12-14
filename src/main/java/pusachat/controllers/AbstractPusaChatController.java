@@ -46,6 +46,7 @@ public abstract class AbstractPusaChatController {
         if (value == null) {
             throw new InvalidRequestException("Missing required parameter: " + name);
         }
+
         return value;
     }
 
@@ -58,6 +59,7 @@ public abstract class AbstractPusaChatController {
         } else if ("false".equalsIgnoreCase(bool)) {
             return false;
         }
+
         throw new InvalidRequestException("Parameter is not true or false: " + name + "=" + value);
     }
 

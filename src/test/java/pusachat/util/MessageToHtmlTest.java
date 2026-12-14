@@ -33,12 +33,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 public final class MessageToHtmlTest {
 
     @Test
-    public void plainTextIsUnchanged() {
+    public void plainTextIsUnchangedTest() {
         assertEquals("hello &lt;b&gt;world&lt;/b&gt;", MessageToHtml.makeHyperlinks("hello &lt;b&gt;world&lt;/b&gt;"));
     }
 
     @Test
-    public void linksBecomeAnchors() {
+    public void linksBecomeAnchorsTest() {
         assertEquals("see <a href=\"https://example.com/a\" target=\"_blank\">https://example.com/a</a> and "
                 + "<a href=\"http://example.org\" target=\"_blank\">http://example.org</a>",
                 MessageToHtml.makeHyperlinks("see https://example.com/a and http://example.org"));
@@ -49,7 +49,7 @@ public final class MessageToHtmlTest {
      * to be turned into regexes and silently left as text.
      */
     @Test
-    public void linksWithRegexCharactersBecomeAnchors() {
+    public void linksWithRegexCharactersBecomeAnchorsTest() {
         final String url = "http://example.com/search?q=a+b&amp;in=x|y";
 
         assertEquals("<a href=\"" + url + "\" target=\"_blank\">" + url + "</a>",
@@ -57,13 +57,13 @@ public final class MessageToHtmlTest {
     }
 
     @Test
-    public void closingParenthesisAfterLinkIsNotPartOfIt() {
+    public void closingParenthesisAfterLinkIsNotPartOfItTest() {
         assertEquals("(see <a href=\"http://example.com\" target=\"_blank\">http://example.com</a>)",
                 MessageToHtml.makeHyperlinks("(see http://example.com)"));
     }
 
     @Test
-    public void onlyHttpLinksAreLinked() {
+    public void onlyHttpLinksAreLinkedTest() {
         assertEquals("www.example.com javascript:alert(1)",
                 MessageToHtml.makeHyperlinks("www.example.com javascript:alert(1)"));
     }

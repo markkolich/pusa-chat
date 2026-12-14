@@ -36,7 +36,6 @@ public interface PusaChatConfig {
     String PUSACHAT_CONFIG_PATH = "pusa-chat";
 
     String DEV_MODE_PROP = "dev-mode";
-    String CONTEXT_PATH_PROP = "context-path";
     String REMOVE_INACTIVE_USERS_AFTER_PROP = "remove-inactive-users-after";
     String MAX_CACHED_MESSAGES_PER_ROOM_PROP = "max-cached-messages-per-room";
     String LONG_POLL_TIMEOUT_PROP = "long-poll-timeout";

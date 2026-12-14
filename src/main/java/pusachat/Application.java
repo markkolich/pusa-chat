@@ -27,7 +27,6 @@
 package pusachat;
 
 import com.kolich.buildversion.BuildVersion;
-import com.typesafe.config.ConfigFactory;
 import curacao.jetty12.CuracaoJettyServer;
 import org.eclipse.jetty.ee11.servlet.ResourceServlet;
 import org.eclipse.jetty.ee11.servlet.ServletHolder;
@@ -36,7 +35,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import picocli.CommandLine;
 import picocli.CommandLine.Option;
-import pusachat.components.config.PusaChatConfig;
 
 import java.time.Duration;
 
@@ -48,6 +46,8 @@ import java.time.Duration;
 public final class Application {
 
     private static final Logger LOG = LoggerFactory.getLogger(Application.class);
+
+    private static final String CONTEXT_PATH = "/pusa-chat";
 
     private static final String THREAD_NAME_FORMAT = "jetty-pusachat-%d";
 
@@ -113,14 +113,10 @@ public final class Application {
     /* package */ static Server buildServer(
             final String host,
             final int port) throws Exception {
-        // Jetty needs the context path before Curacao (and our config component) exist.
-        final String contextPath = ConfigFactory.load()
-                .getString(PusaChatConfig.PUSACHAT_CONFIG_PATH + "." + PusaChatConfig.CONTEXT_PATH_PROP);
-
         // One static file servlet, from the base resource, for the assets and the two root files.
         final ServletHolder staticFiles = createStaticServletHolder();
 
-        return new CuracaoJettyServer.Builder(contextPath)
+        return new CuracaoJettyServer.Builder(CONTEXT_PATH)
                 .setThreadNameFormat(THREAD_NAME_FORMAT)
                 .setHost(host)
                 .setPort(port)
@@ -132,8 +128,8 @@ public final class Application {
     }
 
     /**
-     * Jetty 12's ResourceServlet, as in Espresso and Kona: its DefaultServlet is meant only for
-     * the default mapping ("/"), which here is Curacao's.
+     * Jetty 12's ResourceServlet: its DefaultServlet is meant only for the default mapping
+     * ("/"), which here is Curacao's.
      */
     private static ServletHolder createStaticServletHolder() {
         final ServletHolder staticFiles = new ServletHolder(STATIC_SERVLET_NAME, ResourceServlet.class);
