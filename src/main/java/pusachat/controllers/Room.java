@@ -78,14 +78,16 @@ public final class Room extends AbstractPusaChatController {
     public ChatRoom join(
             @RequestBody("name") final String name) {
         // Doesn't create the room if it doesn't exist.
-        return rooms_.getRoomByName(requireParam("name", name).toLowerCase(Locale.ROOT), false);
+        final String roomName = requireParam("name", name);
+        return rooms_.getRoomByName(roomName.toLowerCase(Locale.ROOT), false);
     }
 
     @Route(value = "^/api/room/create\\.json$",
             methods = POST)
     public ChatRoom create(
             @RequestBody("name") final String name) {
-        return rooms_.getRoomByName(requireParam("name", name).toLowerCase(Locale.ROOT), true);
+        final String roomName = requireParam("name", name);
+        return rooms_.getRoomByName(roomName.toLowerCase(Locale.ROOT), true);
     }
 
     @Route(value = "^/api/room/random\\.json$",

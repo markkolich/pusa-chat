@@ -56,8 +56,8 @@ public final class ApiErrorResponse implements PusaChatEntity {
         stackTrace_ = stackTrace;
     }
 
-    @Override
     @JsonIgnore
+    @Override
     public int getStatus() {
         return status_;
     }

@@ -167,7 +167,7 @@ public final class PusaChatEndToEndTest {
     public void createJoinAndRandomRoomsTest() throws Exception {
         final JsonNode created = createRoom("My-Room");
         assertEquals("my-room", created.get("name").asText());
-        assertTrue(TIMESTAMP.matcher(created.get("createdOn").asText()).matches(), created.toString());
+        assertTrue(TIMESTAMP.matcher(text(created, "createdOn")).matches(), created.toString());
 
         // Creating it again, or joining it, returns the same room.
         assertEquals(created.get("token"), createRoom("my-room").get("token"));
@@ -203,7 +203,7 @@ public final class PusaChatEndToEndTest {
         final String roomToken = createRoom("chat-room").get("token").asText();
 
         final JsonNode alice = register(roomToken);
-        assertTrue(TIMESTAMP.matcher(alice.get("lastAccessed").asText()).matches(), alice.toString());
+        assertTrue(TIMESTAMP.matcher(text(alice, "lastAccessed")).matches(), alice.toString());
         final String aliceToken = alice.get("token").asText();
         final JsonNode bob = register(roomToken);
         final String bobToken = bob.get("token").asText();
@@ -211,9 +211,9 @@ public final class PusaChatEndToEndTest {
 
         // Alice hears about Bob joining.
         final JsonNode joined = awaitEvent(aliceToken,
-                e -> "CLIENT_JOINED".equals(e.get("type").asText()) && bobId.equals(e.get("clientId").asText()));
-        assertTrue(TIMESTAMP.matcher(joined.get("when").asText()).matches(), joined.toString());
-        awaitEvent(aliceToken, e -> "CLIENT_STATUS".equals(e.get("type").asText()) && e.get("active").asInt() == 2);
+                e -> "CLIENT_JOINED".equals(text(e, "type")) && bobId.equals(text(e, "clientId")));
+        assertTrue(TIMESTAMP.matcher(text(joined, "when")).matches(), joined.toString());
+        awaitEvent(aliceToken, e -> "CLIENT_STATUS".equals(text(e, "type")) && e.get("active").asInt() == 2);
 
         // Bob sends a message: escaped, with its link turned into an anchor.
         final HttpResponse<String> sent = post("/api/chat/message/" + bobToken + ".json",
@@ -226,27 +226,27 @@ public final class PusaChatEndToEndTest {
                 + "http://example.com/?a=1&amp;b=2</a> now", message.get("html").asText());
 
         final String messageId = message.get("id").asText();
-        awaitEvent(aliceToken, e -> messageId.equals(e.get("id").asText()));
-        awaitLog(aliceToken, log -> log.size() == 1 && messageId.equals(log.get(0).get("id").asText()));
+        awaitEvent(aliceToken, e -> messageId.equals(text(e, "id")));
+        awaitLog(aliceToken, log -> log.size() == 1 && messageId.equals(text(log.get(0), "id")));
 
         // Bob deletes it.
         final HttpResponse<String> deleted = delete("/api/chat/message/" + bobToken + ".json",
                 ImmutableMap.of("messageId", messageId));
         assertEquals(200, deleted.statusCode(), deleted.body());
-        awaitEvent(aliceToken, e -> "DELETE".equals(e.get("type").asText())
-                && messageId.equals(e.get("delete").asText()));
+        awaitEvent(aliceToken, e -> "DELETE".equals(text(e, "type"))
+                && messageId.equals(text(e, "delete")));
         awaitLog(aliceToken, JsonNode::isEmpty);
 
         // Typing and inactivity.
         final HttpResponse<String> typing = post("/api/chat/typing/" + bobToken + ".json",
                 ImmutableMap.of("typing", "true"));
         assertEquals(200, typing.statusCode(), typing.body());
-        awaitEvent(aliceToken, e -> "TYPING".equals(e.get("type").asText())
-                && e.get("typing").size() == 1 && bobId.equals(e.get("typing").get(0).asText()));
+        awaitEvent(aliceToken, e -> "TYPING".equals(text(e, "type"))
+                && e.get("typing").size() == 1 && bobId.equals(text(e.get("typing"), 0)));
         final HttpResponse<String> inactive = post("/api/chat/inactivity/" + bobToken + ".json",
                 ImmutableMap.of("active", "false"));
         assertEquals(200, inactive.statusCode(), inactive.body());
-        awaitEvent(aliceToken, e -> "CLIENT_STATUS".equals(e.get("type").asText())
+        awaitEvent(aliceToken, e -> "CLIENT_STATUS".equals(text(e, "type"))
                 && e.get("inactive").asInt() == 1);
     }
 
@@ -256,7 +256,7 @@ public final class PusaChatEndToEndTest {
         final String token = register(roomToken).get("token").asText();
 
         // Drain the client's own join events, then wait out the (1s, in tests) long poll.
-        awaitEvent(token, e -> "NOOP".equals(e.get("type").asText()));
+        awaitEvent(token, e -> "NOOP".equals(text(e, "type")));
     }
 
     @Test
@@ -266,13 +266,13 @@ public final class PusaChatEndToEndTest {
         final JsonNode bob = register(roomToken);
         final String bobToken = bob.get("token").asText();
         final String bobId = bob.get("clientId").asText();
-        awaitEvent(aliceToken, e -> "CLIENT_STATUS".equals(e.get("type").asText()) && e.get("active").asInt() == 2);
+        awaitEvent(aliceToken, e -> "CLIENT_STATUS".equals(text(e, "type")) && e.get("active").asInt() == 2);
 
         // Bob stops polling; Alice keeps polling, and hears that Bob left, then the new count.
         final JsonNode left = awaitEvent(aliceToken,
-                e -> "CLIENT_LEFT".equals(e.get("type").asText()) && bobId.equals(e.get("clientId").asText()));
-        assertTrue(TIMESTAMP.matcher(left.get("when").asText()).matches(), left.toString());
-        awaitEvent(aliceToken, e -> "CLIENT_STATUS".equals(e.get("type").asText()) && e.get("active").asInt() == 1);
+                e -> "CLIENT_LEFT".equals(text(e, "type")) && bobId.equals(text(e, "clientId")));
+        assertTrue(TIMESTAMP.matcher(text(left, "when")).matches(), left.toString());
+        awaitEvent(aliceToken, e -> "CLIENT_STATUS".equals(text(e, "type")) && e.get("active").asInt() == 1);
         assertEquals(412, get("/api/chat/event/" + bobToken + ".json").statusCode());
     }
 
@@ -398,6 +398,26 @@ public final class PusaChatEndToEndTest {
     private static String encode(
             final String value) {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    /**
+     * The text of an object's field.
+     */
+    private static String text(
+            final JsonNode node,
+            final String field) {
+        final JsonNode value = node.get(field);
+        return value.asText();
+    }
+
+    /**
+     * The text of an array's element.
+     */
+    private static String text(
+            final JsonNode array,
+            final int index) {
+        final JsonNode value = array.get(index);
+        return value.asText();
     }
 
 }

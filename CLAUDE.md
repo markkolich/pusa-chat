@@ -14,7 +14,7 @@ then, apart from restyling to pass ESLint.
 ```bash
 mvn package                       # → dist/pusa-chat-1.0-runnable.jar (gulp, tests, checkstyle, PMD)
 mvn test                          # the end-to-end test boots the full stack on an ephemeral port
-java -Dconfig.file=$HOME/pusachat-dev.conf -jar dist/pusa-chat-1.0-runnable.jar   # http://127.0.0.1:8080/pusa-chat/
+java -Dconfig.file=$HOME/.config/pusa-chat/pusachat-dev.conf -jar dist/pusa-chat-1.0-runnable.jar   # http://127.0.0.1:8080/pusa-chat/
 (cd src/main/webapp/static && node/node node_modules/gulp/bin/gulp.js dev)   # rebuild build/ on change
 ```
 

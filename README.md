@@ -87,7 +87,7 @@ The defaults are in [`src/main/resources/application.conf`](src/main/resources/a
 which is built into the JAR.
 
 To change a setting, create a file that includes the defaults and overrides what you need, for
-example `~/pusachat-dev.conf`:
+example `~/.config/pusa-chat/pusachat-dev.conf`:
 
 ```hocon
 include "application"
@@ -100,10 +100,10 @@ pusa-chat {
 and pass it to the server with `-Dconfig.file`:
 
 ```bash
-java -Dconfig.file=$HOME/pusachat-dev.conf -jar dist/pusa-chat-1.0-runnable.jar
+java -Dconfig.file=$HOME/.config/pusa-chat/pusachat-dev.conf -jar dist/pusa-chat-1.0-runnable.jar
 ```
 
-> **Note:** give `-Dconfig.file` a path that has a directory in it (`$HOME/pusachat-dev.conf` or
+> **Note:** give `-Dconfig.file` a path that has a directory in it (`$HOME/.config/pusa-chat/pusachat-dev.conf` or
 > `./pusachat-dev.conf`). With a bare file name (`-Dconfig.file=pusachat-dev.conf`), the
 > `include "application"` line silently finds nothing, and the server fails at startup because
 > every other setting is missing.
@@ -290,7 +290,7 @@ error page instead.
 
 The project includes a shared run configuration, **pusachat-dev (localhost:8080)**, in `.run/`.
 It runs `pusachat.Application` from the project root with
-`-Dconfig.file=$USER_HOME$/pusachat-dev.conf`, so create that file first (see
+`-Dconfig.file=$USER_HOME$/.config/pusa-chat/pusachat-dev.conf`, so create that file first (see
 [Configuration](#configuration)). Run that way, templates and static files are served straight
 from `src/main/webapp`: edit a template and reload the page, no rebuild needed. JavaScript and CSS
 changes need gulp to rebuild the bundles first (see below).

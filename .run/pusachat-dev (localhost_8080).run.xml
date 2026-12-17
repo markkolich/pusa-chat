@@ -2,7 +2,7 @@
   <configuration default="false" name="pusachat-dev (localhost:8080)" type="Application" factoryName="Application">
     <option name="MAIN_CLASS_NAME" value="pusachat.Application" />
     <module name="pusa-chat" />
-    <option name="VM_PARAMETERS" value="-Dconfig.file=$USER_HOME$/pusachat-dev.conf" />
+    <option name="VM_PARAMETERS" value="-Dconfig.file=$USER_HOME$/.config/pusa-chat/pusachat-dev.conf" />
     <extension name="coverage">
       <pattern>
         <option name="PATTERN" value="pusachat.*" />

@@ -30,6 +30,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import curacao.annotations.Injectable;
 import curacao.annotations.Mapper;
 import curacao.core.servlet.AsyncContext;
+import curacao.core.servlet.HttpRequest;
 import curacao.core.servlet.HttpResponse;
 import curacao.exceptions.CuracaoException;
 import curacao.freemarker.entities.FreeMarkerContent;
@@ -99,7 +100,8 @@ public final class ExceptionResponseMapper extends AbstractFreeMarkerContentResp
         final String stackTrace = (pusaChatConfig_.isDevMode())
                 ? ExceptionUtils.getStackTrace(exception) : null;
 
-        final String requestUri = StringUtils.defaultString(context.getRequest().getRequestURI());
+        final HttpRequest request = context.getRequest();
+        final String requestUri = StringUtils.defaultString(request.getRequestURI());
         if (requestUri.endsWith(API_PATH_SUFFIX)) {
             renderEntity(response, new PusaChatJsonEntity(objectMapper_,
                     new ApiErrorResponse(statusCode, message, stackTrace)));
